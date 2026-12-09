@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demonstrator Scheidingstechnologie</title>
-<meta name="description" content="Interactieve demonstrator Scheidingstechnologie (KU Leuven): continue en batchdestillatie.">
+<meta name="description" content="Interactieve demonstrator Scheidingstechnologie (KU Leuven): diffusie, destillatie, absorptie en strippen.">
 <style>
 :root {
   --bg: #f4f5f7; --paneel: #ffffff; --rand: #d9dce1; --tekst: #24272c; --zacht: #5f6670; --fijn: #8b929c;
@@ -37,7 +37,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-#mt, #txy, #rfx, #bmt, #bverloop, #bray, #amt, #afac, #aint { max-height: calc(100vh - var(--kernH, 56px) - 170px); min-height: 300px; }
+#mt, #txy, #rfx, #bmt, #bverloop, #bray, #amt, #afac, #aint, #dprof, #dflux, #dfac, #emt, #exy, #emin { max-height: calc(100vh - var(--kernH, 56px) - 170px); min-height: 300px; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--tekst); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--rand); background: var(--paneel); }
@@ -53,9 +53,9 @@ button { background: var(--veld); border: 1px solid var(--rand); border-radius: 
 button:hover { border-color: var(--accent); }
 button.aan { background: var(--accent); color: #fff; border-color: var(--accent); }
 main { display: grid; gap: 12px; padding: 12px 16px 24px; grid-template-columns: 290px minmax(0, 1fr); align-items: start; }
-#werk, #bwerk, #awerk { display: grid; gap: 12px; min-width: 0; }
+#werk, #bwerk, #awerk, #dwerk, #ewerk { display: grid; gap: 12px; min-width: 0; }
 .paneel { background: var(--paneel); border: 1px solid var(--rand); border-radius: 10px; padding: 12px; min-width: 0; }
-#invoer, #binvoer, #ainvoer { position: sticky; top: calc(var(--kernH, 56px) + 8px); max-height: calc(100vh - var(--kernH, 56px) - 16px); overflow: auto; overscroll-behavior: contain; }
+#invoer, #binvoer, #ainvoer, #dinvoer, #einvoer { position: sticky; top: calc(var(--kernH, 56px) + 8px); max-height: calc(100vh - var(--kernH, 56px) - 16px); overflow: auto; overscroll-behavior: contain; }
 .kern { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: stretch; padding: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--rand); }
 .kern .status { display: flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-weight: 650; font-size: 13px; border: 1px solid; }
 .kern .status.ok { background: var(--ok-bg); border-color: var(--ok-rand); }
@@ -88,8 +88,8 @@ main { display: grid; gap: 12px; padding: 12px 16px 24px; grid-template-columns:
 }
 @media (max-width: 760px) {
   main { grid-template-columns: 1fr; padding: 10px 10px 20px; }
-  #werk, #bwerk, #awerk { order: -1; }
-  #invoer, #binvoer, #ainvoer { position: static; max-height: none; }
+  #werk, #bwerk, #awerk, #dwerk, #ewerk { order: -1; }
+  #invoer, #binvoer, #ainvoer, #dinvoer, #einvoer { position: static; max-height: none; }
   header { padding: 10px; }
   .kern { padding: 6px 10px; flex-wrap: nowrap; overflow-x: auto; }
 }
@@ -204,6 +204,7 @@ svg .b-vlak { fill: var(--blauw); fill-opacity: .16; stroke: none; }
   <div class="titelblok">
     <h1>Demonstrator Scheidingstechnologie</h1>
     <nav class="modus" id="modusTabs" aria-label="Soort demonstratie">
+      <button data-modus="dif">Diffusie</button>
       <button class="aan" data-modus="continu">Continue destillatie</button>
       <button data-modus="batch">Batchdestillatie</button>
       <button data-modus="abs">Absorptie en strippen</button>
@@ -219,6 +220,7 @@ svg .b-vlak { fill: var(--blauw); fill-opacity: .16; stroke: none; }
 <div class="kern" id="kern" aria-live="polite"></div>
 <div class="kern" id="bkern" aria-live="polite" hidden></div>
 <div class="kern" id="akern" aria-live="polite" hidden></div>
+<div class="kern" id="dkern" aria-live="polite" hidden></div>
 <main id="main-continu">
   <aside class="paneel" id="invoer" aria-label="Invoer"></aside>
   <div id="werk">
@@ -377,6 +379,57 @@ svg .b-vlak { fill: var(--blauw); fill-opacity: .16; stroke: none; }
     </section>
   </div>
 </main>
+<main id="main-dif" hidden>
+  <aside class="paneel" id="dinvoer" aria-label="Invoer diffusie"></aside>
+  <div id="dwerk">
+    <section class="paneel" aria-label="Diagrammen diffusie">
+      <div class="tabs" role="tablist" id="dtabs">
+        <button role="tab" data-dtab="prof" class="aan">Concentratieprofiel</button>
+        <button role="tab" data-dtab="flux">Flux versus y<sub>Ai</sub></button>
+        <button role="tab" data-dtab="fac">Verhouding UMD/EMD</button>
+      </div>
+      <div class="diagramRij">
+        <div class="diagram">
+          <div class="tabvak" id="dtab-prof">
+            <svg id="dprof" viewBox="0 0 640 460" role="img" aria-label="Concentratieprofielen in de film"></svg>
+            <div class="legenda" id="dlegenda"></div>
+          </div>
+          <div class="tabvak" id="dtab-flux" hidden>
+            <svg id="dflux" viewBox="0 0 640 460" role="img" aria-label="Flux van A versus de grensvlaksamenstelling"></svg>
+            <div class="uitleg" id="dfluxUitleg"></div>
+          </div>
+          <div class="tabvak" id="dtab-fac" hidden>
+            <svg id="dfac" viewBox="0 0 640 460" role="img" aria-label="Verhouding van de fluxen UMD en EMD"></svg>
+            <div class="uitleg" id="dfacUitleg"></div>
+          </div>
+        </div>
+        <div class="kolomVak">
+          <h2>Fluxen in de film</h2>
+          <svg id="dfilm" viewBox="0 0 350 606" role="img" aria-label="Diffusie, bulkstroom en totale flux van A en B"></svg>
+        </div>
+      </div>
+      <div class="meldingen" id="dmeldingen"></div>
+    </section>
+    <section class="paneel" aria-label="Resultaten diffusie">
+      <details open><summary>Alle resultaten</summary><div class="tabellen" id="dtabellen"></div></details>
+      <details><summary>Verloop in de film (UMD)</summary><div class="platentabel" id="ddetail"></div></details>
+      <details class="probeer"><summary>Probeer dit (inzicht)</summary>
+      <ol>
+        <li>Kies "beide vergelijken" en verhoog y<sub>Ai</sub> van 0.05 naar 0.9. Hoe evolueert de verhouding UMD/EMD (tabblad "Verhouding UMD/EMD")?</li>
+        <li>Schuif met de positie van de fluxpijlen door de film bij UMD. Wat verandert er aan de verdeling diffusie/bulkstroom van A, en wat blijft constant?</li>
+        <li>Waarom is N<sub>B</sub> = 0 bij UMD, terwijl er toch een gradiënt van B is? Vergelijk de pijlen "B diffusie" en "B bulkstroom".</li>
+        <li>Waarom is het UMD-profiel gekromd? Bekijk de helling aan het grensvlak en aan de bulk: N<sub>A</sub>(1 − y<sub>A</sub>) = −Dρ<sub>M</sub> dy<sub>A</sub>/dz.</li>
+        <li>Wissel de zin van het transport om (y<sub>A</sub> &gt; y<sub>Ai</sub>, absorptie). Is de UMD-flux dan nog groter dan de EMD-flux?</li>
+        <li>Verdubbel Z<sub>T</sub> of halveer D: de flux halveert bij beide modellen (k<sub>y</sub> = Dρ<sub>M</sub>/Z<sub>T</sub>), de verhouding UMD/EMD blijft gelijk.</li>
+      </ol>
+      </details>
+      <div class="voet">Veronderstellingen: stationaire diffusie van A en B door een stilstaande gasfilm met dikte Z<sub>T</sub> (filmtheorie), ideaal gas (ρ<sub>M</sub> = P/(RT)), constante D en P. z = 0 aan het grensvlak (y<sub>Ai</sub>), z = Z<sub>T</sub> aan de bulk (y<sub>A</sub>); een positieve flux gaat weg van het grensvlak. N<sub>A</sub> = y<sub>A</sub>N − Dρ<sub>M</sub> dy<sub>A</sub>/dz met N = N<sub>A</sub> + N<sub>B</sub>. EMD: N<sub>B</sub> = −N<sub>A</sub>. UMD: N<sub>B</sub> = 0.</div>
+    </section>
+  </div>
+</main>
+<script>
+/*DIF*/
+</script>
 <script>
 /*CORE*/
 </script>

@@ -643,6 +643,13 @@ const HASHVELDEN = ["sys", "alpha", "A12", "A21", "P", "F", "zF", "xD", "xB", "q
 const BHASH = ["sys", "alpha", "A12", "A21", "P", "lamA", "lamB", "W0", "x0", "xBe", "bmode", "N", "R", "xDdoel", "Vdeb"];
 const AHASH = Object.keys(ASTD);
 function schrijfHash() {
+  if (MODI[MODUS]) {
+    const M = MODI[MODUS], st = M.st, p = new URLSearchParams(); p.set("modus", MODUS);
+    for (const k of Object.keys(M.std)) if (st[k] !== M.std[k]) p.set(k, typeof st[k] === "number" ? +st[k].toPrecision(6) : st[k]);
+    if (M.schrijfExtra) M.schrijfExtra(p);
+    try { history.replaceState(null, "", "#" + p.toString()); } catch (e) { /* bv. sandbox */ }
+    return;
+  }
   if (MODUS === "abs") {
     const p = new URLSearchParams(); p.set("modus", "abs");
     for (const k of AHASH) if (AS_[k] !== ASTD[k]) p.set(k, typeof AS_[k] === "number" ? +AS_[k].toPrecision(6) : AS_[k]);
@@ -665,6 +672,14 @@ function schrijfHash() {
 function leesHash() {
   const h = location.hash.slice(1); if (!h) return;
   const p = new URLSearchParams(h);
+  const mm = MODI[p.get("modus")];
+  if (mm) {
+    MODUS = p.get("modus");
+    const st = mm.st;
+    for (const k of Object.keys(mm.std)) if (p.has(k)) { const v = p.get(k); st[k] = typeof mm.std[k] === "number" ? parseFloat(v) : typeof mm.std[k] === "boolean" ? v === "true" : v; }
+    HASH_EXTRA = p;
+    return;
+  }
   if (p.get("modus") === "abs") {
     MODUS = "abs";
     for (const k of AHASH) if (p.has(k)) { const v = p.get(k); AS_[k] = typeof ASTD[k] === "number" ? parseFloat(v) : v; }
@@ -715,7 +730,7 @@ function tekenKern(r) {
   zetKernHoogte();
 }
 function zetKernHoogte() {
-  const h = $(MODUS === "batch" ? "#bkern" : MODUS === "abs" ? "#akern" : "#kern").getBoundingClientRect().height;
+  const h = $(MODI[MODUS] ? MODI[MODUS].kern : MODUS === "batch" ? "#bkern" : MODUS === "abs" ? "#akern" : "#kern").getBoundingClientRect().height;
   document.documentElement.style.setProperty("--kernH", h + "px");
 }
 function koppelTabs() {
@@ -732,9 +747,9 @@ function koppelTabs() {
 
 function zetLambdaStd() { const l = SYSTEMEN[S.sys].lambda; S.lamA = l[0]; S.lamB = l[1]; }
 
-let MODUS = "continu";
+let MODUS = "continu", HASH_EXTRA = null;
 function vulPresets() {
-  const lijst = MODUS === "batch" ? BPRESETS : MODUS === "abs" ? APRESETS : PRESETS;
+  const lijst = MODI[MODUS] ? MODI[MODUS].presets : MODUS === "batch" ? BPRESETS : MODUS === "abs" ? APRESETS : PRESETS;
   $("#preset").innerHTML = '<option value="">— voorbeeld of oefening —</option>' + lijst.map((p, i) => `<option value="${i}">${p.naam}</option>`).join("");
 }
 function zetModus(m) {
@@ -743,17 +758,22 @@ function zetModus(m) {
   $("#main-continu").hidden = m !== "continu"; $("#kern").hidden = m !== "continu";
   $("#main-batch").hidden = m !== "batch"; $("#bkern").hidden = m !== "batch";
   $("#main-abs").hidden = m !== "abs"; $("#akern").hidden = m !== "abs";
-  $(".sub").innerHTML = { batch: "Batchdestillatie: Rayleigh, constante reflux of constante topsamenstelling", abs: "Absorptie en strippen: evenwichtsplaten (Kremser, McCabe-Thiele) en gepakte kolom (N<sub>Oy</sub>, H<sub>Oy</sub>)" }[m] || "Binaire destillatie volgens McCabe-Thiele";
+  for (const [k, M] of Object.entries(MODI)) { $(M.main).hidden = m !== k; $(M.kern).hidden = m !== k; }
+  $(".sub").innerHTML = { batch: "Batchdestillatie: Rayleigh, constante reflux of constante topsamenstelling", abs: "Absorptie en strippen: evenwichtsplaten (Kremser, McCabe-Thiele) en gepakte kolom (N<sub>Oy</sub>, H<sub>Oy</sub>)" }[m] || (MODI[m] && MODI[m].sub) || "Binaire destillatie volgens McCabe-Thiele";
   vulPresets();
-  const aside = $({ batch: "#binvoer", abs: "#ainvoer" }[m] || "#invoer"), h2 = aside.querySelector("h2");
+  const aside = $(MODI[m] ? MODI[m].aside : { batch: "#binvoer", abs: "#ainvoer" }[m] || "#invoer"), h2 = aside.querySelector("h2");
   aside.insertBefore($("#laadVak"), h2 ? h2.nextSibling : aside.firstChild);
-  zetRefKnop(m === "batch" ? !!BREF : m === "abs" ? !!AREF : !!REF);
-  if (m === "batch") bUpdate(); else if (m === "abs") aUpdate(); else update();
+  zetRefKnop(MODI[m] ? MODI[m].heeftRef() : m === "batch" ? !!BREF : m === "abs" ? !!AREF : !!REF);
+  if (MODI[m]) MODI[m].update(); else if (m === "batch") bUpdate(); else if (m === "abs") aUpdate(); else update();
 }
 function init() {
   const ps = $("#preset");
   ps.addEventListener("change", () => {
     if (ps.value === "") return;
+    if (MODI[MODUS]) {
+      const M = MODI[MODUS]; M.st = Object.assign({}, M.std, M.presets[+ps.value].s);
+      M.sync(); M.update(); ps.value = ""; return;
+    }
     if (MODUS === "abs") {
       AS_ = Object.assign({}, ASTD, APRESETS[+ps.value].s);
       aSync(); aUpdate(); ps.value = ""; return;
@@ -768,7 +788,7 @@ function init() {
     syncInvoer(); update(); ps.value = "";
   });
   document.querySelectorAll("#modusTabs [data-modus]").forEach((b) => b.addEventListener("click", () => { if (b.dataset.modus !== MODUS) zetModus(b.dataset.modus); }));
-  $("#refKnop").addEventListener("click", () => (MODUS === "batch" ? bZetReferentie() : MODUS === "abs" ? aZetReferentie() : zetReferentie()));
+  $("#refKnop").addEventListener("click", () => (MODI[MODUS] ? MODI[MODUS].ref() : MODUS === "batch" ? bZetReferentie() : MODUS === "abs" ? aZetReferentie() : zetReferentie()));
   $("#linkKnop").addEventListener("click", async () => {
     schrijfHash();
     const url = location.href;
@@ -785,6 +805,8 @@ function init() {
   koppelBatch();
   bouwAbsInvoer();
   koppelAbs();
+  for (const M of Object.values(MODI)) M.bouw();
+  if (HASH_EXTRA && MODI[MODUS] && MODI[MODUS].leesExtra) MODI[MODUS].leesExtra(HASH_EXTRA);
   const m = MODUS; MODUS = "continu"; update();
   zetModus(m);
 }
