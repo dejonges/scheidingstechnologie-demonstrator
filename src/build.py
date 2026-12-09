@@ -2,7 +2,8 @@
 import pathlib
 d = pathlib.Path(__file__).parent
 t = (d / "template.html").read_text()
-t = (t.replace("/*CORE*/", (d / "core.js").read_text())
+t = (t.replace("/*DIF*/", (d / "dif.js").read_text())
+      .replace("/*CORE*/", (d / "core.js").read_text())
       .replace("/*EXTRA*/", (d / "extra.js").read_text())
       .replace("/*BATCH*/", (d / "batch.js").read_text())
       .replace("/*ABS*/", (d / "absorptie.js").read_text())
