@@ -37,7 +37,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-#mt, #txy, #rfx, #bmt, #bverloop, #bray, #amt, #afac, #aint, #dprof, #dflux, #dfac, #emt, #exy, #emin { max-height: calc(100vh - var(--kernH, 56px) - 170px); min-height: 300px; }
+#mt, #txy, #rfx, #bmt, #bverloop, #bray, #amt, #afac, #aint, #dprof, #dflux, #dfac, #etri, #exy, #eS { max-height: calc(100vh - var(--kernH, 56px) - 170px); min-height: 300px; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--tekst); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--rand); background: var(--paneel); }
@@ -208,6 +208,7 @@ svg .b-vlak { fill: var(--blauw); fill-opacity: .16; stroke: none; }
       <button class="aan" data-modus="continu">Continue destillatie</button>
       <button data-modus="batch">Batchdestillatie</button>
       <button data-modus="abs">Absorptie en strippen</button>
+      <button data-modus="ext">Extractie</button>
     </nav>
     <div class="sub">Binaire destillatie volgens McCabe-Thiele</div>
   </div>
@@ -221,6 +222,7 @@ svg .b-vlak { fill: var(--blauw); fill-opacity: .16; stroke: none; }
 <div class="kern" id="bkern" aria-live="polite" hidden></div>
 <div class="kern" id="akern" aria-live="polite" hidden></div>
 <div class="kern" id="dkern" aria-live="polite" hidden></div>
+<div class="kern" id="ekern" aria-live="polite" hidden></div>
 <main id="main-continu">
   <aside class="paneel" id="invoer" aria-label="Invoer"></aside>
   <div id="werk">
@@ -427,6 +429,55 @@ svg .b-vlak { fill: var(--blauw); fill-opacity: .16; stroke: none; }
     </section>
   </div>
 </main>
+<main id="main-ext" hidden>
+  <aside class="paneel" id="einvoer" aria-label="Invoer extractie"></aside>
+  <div id="ewerk">
+    <section class="paneel" aria-label="Diagrammen extractie">
+      <div class="tabs" role="tablist" id="etabs">
+        <button role="tab" data-etab="tri" class="aan">Driehoeksdiagram</button>
+        <button role="tab" data-etab="xy">x–y-diagram</button>
+        <button role="tab" data-etab="S">Invloed van het oplosmiddel</button>
+      </div>
+      <div class="diagramRij">
+        <div class="diagram">
+          <div class="tabvak" id="etab-tri">
+            <div class="toolbar" id="eZoomBalk"><div class="groep"><button data-ezoom="drie" class="aan">Driehoek</button><button data-ezoom="delta">Met Δ</button></div></div>
+            <svg id="etri" viewBox="0 0 640 560" role="img" aria-label="Ternair diagram aceton, MIK en water"></svg>
+            <div class="legenda" id="elegenda"></div>
+          </div>
+          <div class="tabvak" id="etab-xy" hidden>
+            <svg id="exy" viewBox="0 0 640 560" role="img" aria-label="Evenwichtskromme en werklijn in x-y"></svg>
+            <div class="uitleg" id="exyUitleg"></div>
+          </div>
+          <div class="tabvak" id="etab-S" hidden>
+            <svg id="eS" viewBox="0 0 640 460" role="img" aria-label="Invloed van de hoeveelheid oplosmiddel"></svg>
+            <div class="uitleg" id="eSUitleg"></div>
+          </div>
+        </div>
+        <div class="kolomVak">
+          <h2>Schakeling</h2>
+          <svg id="eschema" viewBox="0 0 350 606" role="img" aria-label="Schema van de extractietrappen"></svg>
+        </div>
+      </div>
+      <div class="meldingen" id="emeldingen"></div>
+    </section>
+    <section class="paneel" aria-label="Resultaten extractie">
+      <details open><summary>Alle resultaten</summary><div class="tabellen" id="etabellen"></div></details>
+      <details><summary>Trap per trap (tegenstroom)</summary><div class="platentabel" id="edetail"></div></details>
+      <details class="probeer"><summary>Probeer dit (inzicht)</summary>
+      <ol>
+        <li>Eén trap: verlaag S tot onder S<sub>min</sub>. Waar ligt M dan, en waarom ontstaat er geen extract? Doe hetzelfde naar S<sub>max</sub>.</li>
+        <li>Vergelijk 1 × 100 kg MIK met kruisstroom 2 × 50 kg. Welke haalt meer aceton, met evenveel oplosmiddel?</li>
+        <li>Tegenstroom: verlaag S stap voor stap. Hoe verschuift Δ? Wat gebeurt er rond S ≈ 53 kg/h (F − E<sub>1</sub> = 0)?</li>
+        <li>Ga naar S<sub>min</sub>: welke balanslijn valt samen met een tie line? Waar ligt de pinch?</li>
+        <li>Bekijk het x–y-diagram bij tegenstroom: waarom is de werklijn gekromd?</li>
+        <li>Volg het oplosmiddelvrije extract E′ terwijl S verandert: is meer oplosmiddel altijd beter voor de zuiverheid van het product?</li>
+      </ol>
+      </details>
+      <div class="voet">Veronderstellingen: aceton – MIK – water bij 25 °C (evenwichtsgegevens uit de cursusfiguur, McCabe, Smith &amp; Harriott), massabasis, ideale trappen (evenwicht tussen de uitgaande fasen), zuiver MIK als oplosmiddel, voeding zonder MIK. Hefboomregel met afstanden in het diagram. Tegenstroom: trappen genummerd vanaf het voedingseinde; Δ = F − E<sub>1</sub> = R<sub>n</sub> − E<sub>n+1</sub> = R<sub>N</sub> − S; de laatste trap is een fractie (lineaire interpolatie in x<sub>A</sub>).</div>
+    </section>
+  </div>
+</main>
 <script>
 /*DIF*/
 </script>
@@ -441,6 +492,9 @@ svg .b-vlak { fill: var(--blauw); fill-opacity: .16; stroke: none; }
 </script>
 <script>
 /*ABS*/
+</script>
+<script>
+/*EXT*/
 </script>
 <script>
 /*UI*/
